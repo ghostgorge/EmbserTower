@@ -21,9 +21,16 @@ export class Post {
         c=mix(c,flashC,flash); c*=fade; gl_FragColor=vec4(pow(max(c,0.),vec3(1./2.2)),1.); }`,
       { t: { value: null }, b1: { value: null }, b2: { value: null }, df: { value: null }, dp: { value: null }, near: { value: .1 }, far: { value: 200 }, fz: { value: 20 }, range: { value: 5 }, bloom: { value: 1 }, dofk: { value: 1 }, vig: { value: .55 }, time: { value: 0 }, sat: { value: 1.12 }, fade: { value: 1 }, flash: { value: 0 }, flashC: { value: new THREE.Color(1, 1, 1) }, lift: { value: new THREE.Color(.02, .015, .05) }, tint: { value: new THREE.Color(1, 1, 1) } });
   }
+  // 有的安卓驱动上「多重采样 + 半浮点 + 深度贴图」不报错，但只剩天空。先画一近一远两块色板，看近的有没有被盖住
+  msaaOK() {
+    if (this.ms !== undefined) return this.ms; const r = this.r, t = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, depthBuffer: true, samples: 4 }), s = new THREE.Scene(), c = new THREE.PerspectiveCamera(40, 1, 1, 160), g = new THREE.PlaneGeometry(200, 200), px = new Uint16Array(4); t.depthTexture = new THREE.DepthTexture(32, 32); t.depthTexture.type = THREE.UnsignedIntType;
+    const add = (color, z, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, ...o })); m.position.z = z; s.add(m); return m; }, near = add('#ff0000', -40), far = add('#0000ff', -90, { depthWrite: false }); far.renderOrder = 1;
+    r.setRenderTarget(t); r.clear(); r.render(s, c); r.readRenderTargetPixels(t, 16, 16, 1, 1, px); r.setRenderTarget(null); this.ms = px[0] > 0x3800 && px[2] < 0x3000; // 0x3800 = 0.5
+    t.depthTexture.dispose(); t.dispose(); g.dispose(); near.material.dispose(); far.material.dispose(); return this.ms;
+  }
   size(w, h, q) {
     this.free(); this.q = q; const T = THREE.HalfFloatType, rt = (a, b, o) => new THREE.WebGLRenderTarget(Math.max(2, a | 0), Math.max(2, b | 0), { type: T, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, ...o });
-    this.main = rt(w, h, { depthBuffer: true, samples: q > 1 ? 4 : 0 }); this.main.depthTexture = new THREE.DepthTexture(Math.max(2, w | 0), Math.max(2, h | 0)); this.main.depthTexture.type = THREE.UnsignedIntType;
+    this.main = rt(w, h, { depthBuffer: true, samples: q > 1 && this.msaaOK() ? 4 : 0 }); this.main.depthTexture = new THREE.DepthTexture(Math.max(2, w | 0), Math.max(2, h | 0)); this.main.depthTexture.type = THREE.UnsignedIntType;
     this.a = rt(w / 4, h / 4); this.b = rt(w / 4, h / 4); this.c = rt(w / 10, h / 10); this.d = rt(w / 10, h / 10); if (q > 0) { this.e = rt(w / 2, h / 2); this.f = rt(w / 2, h / 2); }
   }
   free() { for (const k of ['main', 'a', 'b', 'c', 'd', 'e', 'f']) if (this[k]) { this[k].depthTexture?.dispose(); this[k].dispose(); this[k] = null; } }

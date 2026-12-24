@@ -1,5 +1,5 @@
 # 打包并在真系统上各启动一次：Windows / 安卓模拟器 / iPhone 模拟器。
-# 成品在每次运行页面底部的 Artifacts 里；iOS 包和截图另外推到 claude/build-output 分支。
+# 成品在每次运行页面底部的 Artifacts 里。只有开发分支会另外把 iOS 包和截图推到 claude/build-output 分支，合并到 master 后不会。
 name: 打包与实机启动
 on:
   push: { branches: [master, main, "claude/embertower-40f"] }
@@ -79,13 +79,13 @@ jobs:
           mkdir -p shots && cd mobile/ios && xcodebuild -project EmberTower.xcodeproj -scheme EmberTower -configuration Release -sdk iphonesimulator -derivedDataPath simbuild CODE_SIGNING_ALLOWED=NO -quiet build
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null; xcrun simctl install "$ID" simbuild/Build/Products/Release-iphonesimulator/EmberTower.app; xcrun simctl launch "$ID" com.ghostgorge.embertower; sleep 30; xcrun simctl io "$ID" screenshot ../../shots/ios.png
-          xcrun simctl spawn "$ID" launchctl list | grep embertower > ../../shots/ios.txt
+          xcrun simctl spawn "$ID" launchctl list | grep embertower > ../../shots/ios.txt; xcrun simctl shutdown all || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shot-ios, path: shots }
   collect:
     needs: [test, windows, android, ios]
-    if: always()
+    if: always() && github.ref == 'refs/heads/claude/embertower-40f'
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
