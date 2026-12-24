@@ -1,0 +1,12 @@
+node_modules/
+release/
+desktop/game/
+desktop/*.syso
+mobile/android/build/
+mobile/ios/build/
+*.log
+tools/.seed*.json
+mobile/ios/EmberTower.xcodeproj/
+mobile/ios/Info.plist
+mobile/ios/simbuild/
+shots/

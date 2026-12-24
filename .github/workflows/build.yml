@@ -1,0 +1,68 @@
+name: 打包与实机启动
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v5
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 22
+    - run: npm ci && npm run build
+    - name: 固定签名（可选：把 embertower.keystore 的 base64 存成仓库密钥 ANDROID_KEYSTORE，新版才能覆盖安装旧版）
+      env:
+        KS: ${{ secrets.ANDROID_KEYSTORE }}
+      run: if [ -n "$KS" ]; then mkdir -p release && echo "$KS" | base64 -d > release/embertower.keystore;
+        fi
+    - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends
+        aapt apksigner zipalign android-sdk-platform-23 && sh mobile/android/build.sh
+    - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"'
+        | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules
+        && sudo udevadm trigger --name-match=kvm
+    - name: 装进模拟器启动并截图
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 34
+        arch: x86_64
+        target: google_apis
+        profile: pixel_6
+        emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          -camera-back none
+        script: sh mobile/android/smoke.sh
+    - uses: actions/upload-artifact@v4
+      with:
+        name: android
+        path: release/EmberTower.apk
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: shot-android
+        path: shots
+  collect:
+    needs:
+    - android
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v5
+    - uses: actions/download-artifact@v4
+      with:
+        path: out
+    - run: 'mkdir /tmp/o && cp out/ios/*.ipa out/shot-*/* /tmp/o/ 2>/dev/null || true
+
+        echo "test=- windows=- android=${{ needs.android.result }} ios=- commit=${{
+        github.sha }}" > /tmp/o/result.txt
+
+        git checkout --orphan out-tmp && git rm -rfq . && rm -rf out && cp /tmp/o/*
+        . && git add -A && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com
+        commit -qm "打包结果" && git push -f origin out-tmp:claude/diag-output
+
+        '
+'on':
+  push:
+    branches:
+    - claude/embertower-diag

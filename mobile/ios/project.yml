@@ -1,0 +1,25 @@
+# XcodeGen 工程描述：brew install xcodegen && xcodegen，然后用 Xcode 打开 EmberTower.xcodeproj
+name: EmberTower
+options: { bundleIdPrefix: com.ghostgorge, deploymentTarget: { iOS: "15.0" } }
+targets:
+  EmberTower:
+    type: application
+    platform: iOS
+    sources: [Sources, Assets.xcassets, { path: ../../dist/index.html, buildPhase: resources }]
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: com.ghostgorge.embertower, MARKETING_VERSION: "2.0.0", CURRENT_PROJECT_VERSION: "1", SWIFT_VERSION: "5.0", TARGETED_DEVICE_FAMILY: "1,2", ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon }
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: 烬塔
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: zh-Hans
+        UILaunchScreen: {}
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: true
+        UIRequiresFullScreen: true
+        LSApplicationCategoryType: public.app-category.puzzle-games
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

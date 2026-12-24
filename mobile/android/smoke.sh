@@ -1,0 +1,2 @@
+#!/bin/sh
+mkdir -p shots; adb shell settings put secure immersive_mode_confirmations confirmed; adb install -r release/EmberTower.apk || exit 1; adb logcat -c; adb shell am start -W -n com.ghostgorge.embertower/.MainActivity; sleep 25; timeout 300 node mobile/android/diag.mjs; adb exec-out screencap -p > shots/android.png; adb logcat -d | grep -iE "gles|egl|chromium|gralloc" | tail -60 > shots/log.txt; exit 0
