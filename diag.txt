@@ -1,0 +1,9 @@
+pages ["https://embertower.invalid/index.html"]
+{"ms":false,"samples0":0,"v":"WebGL 2.0 (OpenGL ES 3.0 Chromium)","r":"Android Emulator OpenGL ES Translator (Google SwiftShader)","q":1,"time":2.3732039999999976,"fade":1,"mode":"title","w":412,"h":915,"D":89.25245257496888,"cam":[-0.45142406852751765,34.75654212872583,82.48696886444317],"err":0,"samples":4,"fu":261,"vu":256,"va":32,"tu":16,"ext":["EXT_color_buffer_float","EXT_color_buffer_half_float","OES_texture_float_linear"],"programs":[["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0],["",0]]}
+basic true
+{"name":"ms4_rb","fb":36053,"e1":0,"e2":0,"calls":181} 7639ms
+{"name":"ms4_dt","fb":36053,"e1":0,"e2":0,"calls":181} 636ms
+{"name":"ms4_rgba8_dt","fb":36053,"e1":0,"e2":0,"calls":181} 4332ms
+{"name":"ms4_ushort","fb":36053,"e1":0,"e2":0,"calls":181} 702ms
+full q2 false 0 212475
+full q1 false 0 123995
