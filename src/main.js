@@ -12,7 +12,7 @@ const mURL = new Map(), monURL = m => { const k = m.sp + m.hue; if (!mURL.has(k)
 
 // ───────────── 存档
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('ember2.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('ember2.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
-const touch = matchMedia('(pointer:coarse)').matches;
+const touch = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1; // 有的安卓机接着（虚拟）鼠标，只看指针会认成电脑
 let cfg = { m: .55, s: .7, speed: 1, q: -1, tags: 1, pad: 0, ...store.get('cfg', {}) }, ach = store.get('ach', {}), seen = store.get('seen', {}), S = null, hist = [], cps = {}, run = null, stage, busy = false, queued = null, mode = 'title', path = [], aim = null, undos = 0;
 const saveCfg = () => store.set('cfg', cfg), save = () => { if (S && mode === 'play' && !S.over) store.set('auto', { s: G.serialize(S), cps, run, t: Date.now() }); };
 export const ACH = {
