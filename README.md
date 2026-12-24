@@ -17,14 +17,14 @@
 
 ## 安装
 
-安装包由 [GitHub Actions](../../actions) 自动打出来：点开最新一次运行，在页面最下面的 Artifacts 里下载（需要登录 GitHub）。
+到 [Releases](../../releases/latest) 下载。每次推送代码，GitHub 会自动测试、打包并更新这里的文件；改 `package.json` 里的版本号就会新建一个 Release。
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
 | Windows 10/11 | `EmberTower.exe` | 双击就能玩，不用安装。没有代码签名，第一次打开可能弹出 SmartScreen，点「更多信息 → 仍要运行」 |
-| 安卓 7.0 以上 | `EmberTower.apk` | 允许「安装未知应用」后点开安装。不需要任何权限，不联网。更新时如果提示签名不一致，说明两次打包用的签名文件不同，要固定签名请看 `mobile/android/build.sh` 开头 |
+| 安卓 7.0 以上 | `EmberTower.apk` | 允许「安装未知应用」后点开安装。不需要任何权限，不联网。想让新版能直接覆盖旧版，要先在仓库密钥里设置 `ANDROID_KEYSTORE`（签名文件的 base64），否则每次打包签名都不同 |
 | iPhone / iPad（iOS 15 以上） | `EmberTower-unsigned.ipa` | 苹果要求先签名才能装，见下面 |
-| 网页 | `dist/index.html` | 一个文件，双击用浏览器打开 |
+| 网页 | `EmberTower.html` | 一个文件，双击用浏览器打开 |
 
 **iOS 怎么装**：苹果不允许直接安装未签名的包，任选一种办法：
 
