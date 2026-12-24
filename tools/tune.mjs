@@ -1,9 +1,10 @@
 // 自动调平衡：让 4 个「普通玩家」各玩一局 → 量出每层真实的攻防与血量 → 改怪物数值 → 再来。
 // 用法：node tools/tune.mjs [轮数]。目标：标准难度下普通玩家每章收尾时大约还剩 KEEP 瓶本章小血瓶的血。
+import { fileURLToPath } from 'node:url';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { potion } from '../src/data.js';
-const root = new URL('..', import.meta.url).pathname, R = +process.argv[2] || 4, KEEP = 3.4, BOTS = 8, rd = f => JSON.parse(readFileSync(root + f, 'utf8')), wr = (f, x) => writeFileSync(root + f, JSON.stringify(x));
+const root = fileURLToPath(new URL('..', import.meta.url)), R = +process.argv[2] || 4, KEEP = 3.4, BOTS = 8, rd = f => JSON.parse(readFileSync(root + f, 'utf8')), wr = (f, x) => writeFileSync(root + f, JSON.stringify(x));
 const run = i => new Promise(r => { const c = spawn('node', [root + 'tools/human.mjs', '1', '1', String(i)], { env: { ...process.env, JSONOUT: '1' } }); let o = ''; c.stdout.on('data', d => o += d); c.on('close', () => r(o ? JSON.parse(o) : null)); });
 const med = a => { a = a.filter(x => x !== undefined).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : undefined; };
 if (process.argv[3]) { const b = rd('tools/best.json'); wr('tools/ref.json', b.ref); wr('tools/tune.json', b.tune); execFileSync('node', [root + 'tools/balance.mjs']); }

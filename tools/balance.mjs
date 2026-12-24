@@ -1,7 +1,8 @@
 // 由「每层应有的攻防」反推怪物数值，写入 src/monstats.js。REF 来自求解器上一轮跑出的真实攻防。
+import { fileURLToPath } from 'node:url';
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { MONSTERS } from '../src/data.js';
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 // UNIT[f]：这一层一只普通怪（w=1）大约该让玩家掉多少血
 export const TUNE = JSON.parse(readFileSync(root + 'tools/tune.json', 'utf8'));
 export function gen(ref, tune = TUNE) {

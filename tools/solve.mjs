@@ -1,9 +1,10 @@
 // 束搜索求解整座塔。用法：node tools/solve.mjs [束宽] [起始章] [结束章] [--save]
+import { fileURLToPath } from 'node:url';
 import * as G from '../src/engine.js';
 import { explore, worldKey } from './lib.mjs';
 import { MONSTERS, altarCost, altarGain, CHAPTERS } from '../src/data.js';
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
-const { ENT, NN } = G, root = new URL('..', import.meta.url).pathname;
+const { ENT, NN } = G, root = fileURLToPath(new URL('..', import.meta.url));
 const K = +process.argv[2] || 16, C0 = +process.argv[3] || 1, C1 = +process.argv[4] || 8;
 const TUNE = JSON.parse(readFileSync(root + 'tools/tune.json', 'utf8'));
 
