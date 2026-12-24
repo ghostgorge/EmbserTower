@@ -1,98 +1,68 @@
-# 打包并在真系统上各启动一次：Windows / 安卓模拟器 / iPhone 模拟器。
-# 成品在每次运行页面底部的 Artifacts 里；iOS 包和截图另外推到 claude/build-output 分支。
 name: 打包与实机启动
-on:
-  push: { branches: [master, main, "claude/embertower-40f"] }
-  workflow_dispatch:
-permissions: { contents: read }
+permissions:
+  contents: read
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 22 }
-      - run: npm ci && npm test && npm run build
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 22 }
-      - uses: actions/setup-go@v6
-        with: { go-version: "1.26", check-latest: true, cache: false }
-      - run: npm ci && npm run build && node desktop/build.mjs
-      - name: 双击启动并截图
-        shell: pwsh
-        run: |
-          $p = Start-Process release/EmberTower.exe -PassThru; Start-Sleep 25; if ($p.HasExited) { throw "程序自己退出了 $($p.ExitCode)" }
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height; [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0, 0, 0, 0, $m.Size); mkdir shots -Force | Out-Null; $m.Save("$pwd/shots/windows.png"); $p.MainWindowTitle | Out-File shots/windows.txt; Stop-Process $p
-      - uses: actions/upload-artifact@v4
-        with: { name: windows, path: release/EmberTower.exe }
-      - uses: actions/upload-artifact@v4
-        with: { name: shot-windows, path: shots }
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 22 }
-      - run: npm ci && npm run build
-      - name: 固定签名（可选：把 embertower.keystore 的 base64 存成仓库密钥 ANDROID_KEYSTORE，新版才能覆盖安装旧版）
-        env: { KS: "${{ secrets.ANDROID_KEYSTORE }}" }
-        run: if [ -n "$KS" ]; then mkdir -p release && echo "$KS" | base64 -d > release/embertower.keystore; fi
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends aapt apksigner zipalign android-sdk-platform-23 && sh mobile/android/build.sh
-      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: 装进模拟器启动并截图
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: sh mobile/android/smoke.sh
-      - uses: actions/upload-artifact@v4
-        with: { name: android, path: release/EmberTower.apk }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shot-android, path: shots }
-  ios:
-    runs-on: macos-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 22 }
-      - run: npm ci && npm run build && brew install xcodegen
-      - name: 真机包（未签名）
-        run: |
-          cd mobile/ios && xcodegen && xcodebuild -project EmberTower.xcodeproj -scheme EmberTower -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet build
-          mkdir -p build/Payload ../../release && cp -R build/Build/Products/Release-iphoneos/EmberTower.app build/Payload/ && (cd build && zip -qry ../../../release/EmberTower-unsigned.ipa Payload) && ls -l ../../release
-      - uses: actions/upload-artifact@v4
-        with: { name: ios, path: release/EmberTower-unsigned.ipa }
-      - name: iPhone 模拟器启动并截图
-        run: |
-          mkdir -p shots && cd mobile/ios && xcodebuild -project EmberTower.xcodeproj -scheme EmberTower -configuration Release -sdk iphonesimulator -derivedDataPath simbuild CODE_SIGNING_ALLOWED=NO -quiet build
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
-          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null; xcrun simctl install "$ID" simbuild/Build/Products/Release-iphonesimulator/EmberTower.app; xcrun simctl launch "$ID" com.ghostgorge.embertower; sleep 30; xcrun simctl io "$ID" screenshot ../../shots/ios.png
-          xcrun simctl spawn "$ID" launchctl list | grep embertower > ../../shots/ios.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shot-ios, path: shots }
+    - uses: actions/checkout@v5
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 22
+    - run: npm ci && npm run build
+    - name: 固定签名（可选：把 embertower.keystore 的 base64 存成仓库密钥 ANDROID_KEYSTORE，新版才能覆盖安装旧版）
+      env:
+        KS: ${{ secrets.ANDROID_KEYSTORE }}
+      run: if [ -n "$KS" ]; then mkdir -p release && echo "$KS" | base64 -d > release/embertower.keystore;
+        fi
+    - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends
+        aapt apksigner zipalign android-sdk-platform-23 && sh mobile/android/build.sh
+    - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"'
+        | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules
+        && sudo udevadm trigger --name-match=kvm
+    - name: 装进模拟器启动并截图
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 34
+        arch: x86_64
+        target: google_apis
+        profile: pixel_6
+        emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          -camera-back none
+        script: sh mobile/android/smoke.sh
+    - uses: actions/upload-artifact@v4
+      with:
+        name: android
+        path: release/EmberTower.apk
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: shot-android
+        path: shots
   collect:
-    needs: [test, windows, android, ios]
+    needs:
+    - android
     if: always()
     runs-on: ubuntu-latest
-    permissions: { contents: write }
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with: { path: out }
-      - run: |
-          mkdir /tmp/o && cp out/ios/*.ipa out/shot-*/* /tmp/o/ 2>/dev/null || true
-          echo "test=${{ needs.test.result }} windows=${{ needs.windows.result }} android=${{ needs.android.result }} ios=${{ needs.ios.result }} commit=${{ github.sha }}" > /tmp/o/result.txt
-          git checkout --orphan out-tmp && git rm -rfq . && rm -rf out && cp /tmp/o/* . && git add -A && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "打包结果" && git push -f origin out-tmp:claude/build-output
+    - uses: actions/checkout@v5
+    - uses: actions/download-artifact@v4
+      with:
+        path: out
+    - run: 'mkdir /tmp/o && cp out/ios/*.ipa out/shot-*/* /tmp/o/ 2>/dev/null || true
+
+        echo "test=- windows=- android=${{ needs.android.result }} ios=- commit=${{
+        github.sha }}" > /tmp/o/result.txt
+
+        git checkout --orphan out-tmp && git rm -rfq . && rm -rf out && cp /tmp/o/*
+        . && git add -A && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com
+        commit -qm "打包结果" && git push -f origin out-tmp:claude/diag-output
+
+        '
+'on':
+  push:
+    branches:
+    - claude/embertower-diag
