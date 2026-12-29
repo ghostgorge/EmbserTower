@@ -64,5 +64,6 @@ dy.onLifecycleChange((s) => {
 });
 addEventListener('pagehide', (e) => { if (e && e.persisted) return; area?.unsubscribe?.(); A.pause(true); });
 
-loadArt().then(() => { feed = createFeed0(); sync(); tickOn(); }).catch((e) => { console.error('[main] 启动失败', e); });
+// 同步启动：不等任何图片、字体或存档，第一帧就能画。出错就让它抛出去，平台报告里看得到
+loadArt(); feed = createFeed0(); sync(); tickOn();
 function createFeed0() { const s = makeStage(); app.makeStage = () => { app.makeStage = makeStage; return s; }; app.hud = hud = new Hud(s.r); hud.snap = snap; hud.layout(); marks = new Marks(s.r); return createFeed(app); }

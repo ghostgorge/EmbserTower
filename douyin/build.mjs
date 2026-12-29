@@ -14,12 +14,14 @@ const OUT = 'dist-douyin', SWAP = {
     ['const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight,', 'const w = innerWidth, h = innerHeight,'],
     ['const o = Math.min(devicePixelRatio || 1, 2.5); this.ov.width = w * o; this.ov.height = h * o; this.od = o; ', ''], ['sat: this.sat ?? 1.12 }); this.overlay(dt);', 'sat: this.sat ?? 1.12 });'],
   ],
-  art: [['const o = mk(e - a + 1, f - b + 1);', 'if (e < a) { a = b = 0; e = c.width - 1; f = c.height - 1; } const o = mk(e - a + 1, f - b + 1);']],
+  art: [
+    ["import atlasUrl from '../assets/atlas.png';", "import atlasData from '../douyin/atlas-data.js';"],
+    ["export const loadArt = () => new Promise((ok, no) => { img = new Image(); img.onload = ok; img.onerror = no; img.src = atlasUrl; });", "export const loadArt = () => { const { w, h, pal, runs } = atlasData, c = mk(w, h), x = c.getContext('2d'); let i = 0; for (const r of runs.split(',')) { const [k, n] = r.split('.').map((v) => parseInt(v, 16)); if (k) { x.fillStyle = pal[k - 1]; x.fillRect(i % w, i / w | 0, n, 1); } i += n; } img = c; };"],
+    ['const o = mk(e - a + 1, f - b + 1);', 'if (e < a) { a = b = 0; e = c.width - 1; f = c.height - 1; } const o = mk(e - a + 1, f - b + 1);']],
   post: [['samples: q > 1 && this.msaaOK() ? 4 : 0', 'samples: 0'], ["{ type: THREE.HalfFloatType, depthBuffer: true, samples: 4 }", "{ type: THREE.HalfFloatType, depthBuffer: true }"]],
 };
 const port = { name: 'port', setup(b) {
   b.onLoad({ filter: /src[\\/](stage|post|art)\.js$/ }, async (a) => { const n = a.path.match(/(stage|post|art)\.js$/)[1]; let s = await readFile(a.path, 'utf8'); for (const [x, y] of SWAP[n]) { if (s.split(x).length !== 2) throw new Error(`${n}.js 改过了，抖音版的替换对不上：${x}`); s = s.replace(x, () => y); } if (n === 'stage') s = s.replace(/\n  overlay\(dt\) \{[\s\S]*?\n  \}\n/, '\n'); else if (n === 'post') s = s.replace(/\n  \/\/ 有的安卓驱动上[\s\S]*?\n  \}\n/, '\n'); return { contents: s, loader: 'js' }; });
-  b.onLoad({ filter: /atlas\.png$/ }, () => ({ contents: "export default 'assets/atlas.png';", loader: 'js' }));
 } };
 await rm(OUT, { recursive: true, force: true }); await mkdir(OUT, { recursive: true });
 const opt = { bundle: true, format: 'esm', target: 'es2020', charset: 'utf8', legalComments: 'inline', plugins: [port] };
