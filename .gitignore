@@ -10,3 +10,6 @@ mobile/ios/EmberTower.xcodeproj/
 mobile/ios/Info.plist
 mobile/ios/simbuild/
 shots/
+dist-douyin/
+dist-douyin.zip
+.douyin-interact-bridge-cli/

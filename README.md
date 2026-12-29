@@ -73,3 +73,7 @@ sh mobile/android/build.sh     # 安卓 APK，依赖见脚本开头
 - 三维渲染：[three.js](https://threejs.org)，MIT
 - Windows 外壳：[Wails](https://wails.io) / go-webview2，MIT
 - 场景、道具、特效、音乐和音效都由代码生成
+
+## 抖音小站版
+
+`npm run build:douyin` 生成 `dist-douyin.zip`（需要官方 `douyin-interact-bridge-cli`）。规则、关卡、剧情和 3D 画面直接用 `src/`，`douyin/` 里只放平台入口、画在画布上的界面、云存档和录好的音频。改了 `src/audio.js` 要重跑 `node douyin/tools/bake-audio.mjs`，改了文字要重跑 `sh douyin/tools/font.sh`。
